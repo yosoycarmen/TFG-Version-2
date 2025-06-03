@@ -17,12 +17,37 @@ CSV_FILES = {
     Path(DATA_DIR / "posts_dataset.csv"),
 }
 
+
+
+
 existing = [p for p in CSV_FILES if  p.is_file()]
 def start_scraping():
+    cat_box = st.status("Categories …", state="running", expanded=False)
+    thr_box = st.status("Threads …", state="running", expanded=False)
+    post_box = st.status("Posts …", state="running", expanded=False)
+    counts = {"cat": 0, "thr": 0, "post": 0}
+
+    def cb(kind):
+        def inner(n):
+            counts[kind] = n
+            match kind:
+                case "cat":
+                    cat_box.update(label=f"{n} categories")
+                case "thr":
+                    thr_box.update(label=f"{n} threads")
+                case "post":
+                    post_box.update(label=f"{n} posts")
+
+        return inner
     controller = ScrapingController(BASE_URL)
-    with st.status("Scraping in progress…", expanded=True) as status:
-        rows = controller.run_scraping()
+
+    with st.status("Scraping in progress…", expanded=True):
+        controller.run_scraping(cb("cat"), cb("thr"), cb("post"))
+        cat_box.update(state="complete")
+        thr_box.update(state="complete")
+        post_box.update(state="complete")
         st.success(f"Done! posts scraped ✔️")
+        st.balloons()
     st.rerun()
 
 if existing:

@@ -1,5 +1,4 @@
 import requests
-import re
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 from core.Models import Category
@@ -7,6 +6,7 @@ from core.Models import Thread
 from core.Models import User
 from core.Models import Post
 from core.CleaningProcessingService import CleaningProcessingService
+
 
 
 class ScrapingService:
@@ -18,6 +18,8 @@ class ScrapingService:
         self.urls_to_skip = [
             "https://diabetesforo.com/en/thread/3748/?page=2"
         ]
+
+
 
 
     def get_page_html(self, url: str) -> str:
@@ -45,7 +47,8 @@ class ScrapingService:
         categories_url = categories_btn.get('href')
         return categories_url
 
-    def get_categories(self, url: str) -> list:
+    def get_categories(self, url: str, progress_cb= None) -> list:
+        done = 0
         html = self.get_page_html(url)
         soup = BeautifulSoup(html, 'lxml')
         category_links = soup.find_all('a', class_='card-link')
@@ -60,11 +63,13 @@ class ScrapingService:
             relative_url = category.get('href')
             category = Category(nombre, descripcion, comments, likes, urljoin(url, relative_url))
             categories.append(category)
+            done += 1
+            if progress_cb:
+                progress_cb(done)
 
         return categories
 
     def get_threads(self, base_url: str) -> list:
-        page = 0
         threads_list = []
         category_pages = self.pagination_url(base_url)
         for page in category_pages:
@@ -130,7 +135,6 @@ class ScrapingService:
                 content = [p.get_text(strip=True) for p in post_content_tags]
 
                 cleaning_processing_service = CleaningProcessingService(content, date_time)
-                cleaned_content = cleaning_processing_service.clean_text()
                 timestamp = cleaning_processing_service.single_timestamp()
 
                 c_likes = post.find('button', class_='btn btn-outline-primary likePostBtn btn-sm')
@@ -146,8 +150,9 @@ class ScrapingService:
 
                 is_main = True if (page == threads_pages[0] and idx == 0) else False
 
-                post_obj = Post(post_id, timestamp, user, cleaned_content, likes)
+                post_obj = Post(post_id, timestamp, user, content, likes)
                 post_obj.is_main = is_main
                 posts_list.append(post_obj)
+
 
         return posts_list

@@ -1,4 +1,5 @@
 import requests
+import pandas as pd
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 from core.Models import Category
@@ -88,7 +89,6 @@ class ScrapingService:
                 threads_list.append(thread)
         return threads_list
 
-    # pages = soup.find('a', class_='page-link', attrs={'aria-label': 'Next'})
 
     def pagination_url(self, first_url)-> list:
         current_page= first_url
@@ -134,8 +134,7 @@ class ScrapingService:
                 post_content_tags = content_section.find_all('p') if content_section else []
                 content = [p.get_text(strip=True) for p in post_content_tags]
 
-                cleaning_processing_service = CleaningProcessingService(content, date_time)
-                timestamp = cleaning_processing_service.single_timestamp()
+                timestamp = pd.to_datetime(date_time)
 
                 c_likes = post.find('button', class_='btn btn-outline-primary likePostBtn btn-sm')
                 likes_tag = c_likes.find('span') if c_likes else None

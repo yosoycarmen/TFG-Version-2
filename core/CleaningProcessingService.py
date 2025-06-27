@@ -2,22 +2,41 @@ import nltk
 import pandas as pd
 import unicodedata
 from nltk.corpus import stopwords
-from nltk.tokenize import word_tokenize
 import re
+import string
+import tensorflow as tf
+from tensorflow.keras.preprocessing.text import Tokenizer
+from tensorflow.keras.preprocessing.sequence import pad_sequences
 
-nltk.download('punkt_tab')
-nltk.download('stopwords')
 
+def remove_punctuation(text):
+    table = str.maketrans('', '', string.punctuation)
+    return text.translate(table)
+
+
+def remove_stopwords(text):
+    words = text.split()
+    return ' '.join([word for word in words if word not in stopwords])
+
+
+def clean_text(text):
+    text = text.lower()  # Convert to lowercase
+    text = remove_stopwords(text)
+    text = remove_punctuation(text)
+    return text
+
+
+def tokenize(text)-> list:
+    tokenizer = Tokenizer(num_words=10000, oov_token="<OOV>")
+    tokenizer.fit_on_texts(text)
+    sequences = tokenizer.texts_to_sequences(text)
+    max_sequence_length = 300
+    padded_sequences = pad_sequences(sequences, padding='post', maxlen=max_sequence_length)
+    return padded_sequences
 
 
 class CleaningProcessingService:
-
-
-    def __init__(self, text_list, date_time= None):
-        self.tokens = None
-        self.text_list= text_list
-        self.stop_words = set(stopwords.words('spanish'))
-        self.date_time = date_time
+    stopwords = ["a", "about", "above", "yourselves", "you", "the", "and", "is", "on", "it"]
 
     @staticmethod
     def clean_titles(title):
@@ -39,41 +58,13 @@ class CleaningProcessingService:
 
         return emoji_pattern.sub("", title)
 
+    @staticmethod
+    def clean_tokenize_content(content):
+        clean_text(content)
+        tokenize(content)
 
 
 
-    def clean_text(self):
-
-        cleaned_tokens = []
-
-        for text in self.text_list:
-            # Convertir a minúsculas
-            text = text.lower()
-
-            # Eliminar tildes: separar caracteres base y marcas diacríticas, y descartar las marcas
-            text = unicodedata.normalize('NFKD', text)
-            text = "".join([c for c in text if not unicodedata.combining(c)])
-
-            text = re.sub(r"[^a-z0-9\s-]", "", text)
-
-            # Tokenizar usando NLTK
-            tokens = word_tokenize(text)
-
-            # Agregar los tokens limpios a la lista final
-            cleaned_tokens.extend(tokens)
-            self.tokens = cleaned_tokens
-
-
-        return " ".join(cleaned_tokens)
-
-    def single_timestamp(self):
-        return pd.to_datetime(self.date_time)
 
 
 
-    def processed_text(self):
-        # Filtrar tokens: eliminar stopwords
-        filtered_tokens = [token for token in self.tokens if token not in self.stop_words]
-
-        # Unir los tokens en un solo string separado por espacios
-        return " ".join(filtered_tokens)

@@ -1,10 +1,6 @@
-import nltk
-import pandas as pd
-import unicodedata
 from nltk.corpus import stopwords
 import re
 import string
-import tensorflow as tf
 from tensorflow.keras.preprocessing.text import Tokenizer
 from tensorflow.keras.preprocessing.sequence import pad_sequences
 

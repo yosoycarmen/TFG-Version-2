@@ -6,13 +6,12 @@ from tensorflow.keras.layers import Input, Embedding, Bidirectional, LSTM, Globa
 from tensorflow.keras import Model
 
 
+
 class TrainClassifierController:
     # y_main   ∈ {0,1,2}   ––> Diabetes Management / Technology / Others
     # y_sub    ∈ {0‥5, 0‥4, 0‥2} depending on the chosen main category
 
 
-
-    # 1. shared text backbone
     inp = layers.Input(shape=(SEQ_LEN,), name="tokens")
     x = layers.Embedding(MAX_TOKENS, 128)(inp)
     x = layers.Bidirectional(layers.LSTM(96, return_sequences=True))(x)
